@@ -5,9 +5,18 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Artifacts that must stay on the same version go into one PR.
+    # Dependabot names a kotlin("x") plugin just "x", not org.jetbrains.kotlin.x
+    groups:
+      kotlin:
+        patterns: ["jvm", "plugin.spring"]
+      resilience4j:
+        patterns: ["io.github.resilience4j:*"]
     ignore:
       # Kotlin follows the version managed by Spring Boot: bump it together with the Boot plugin
-      - dependency-name: "org.jetbrains.kotlin*"
+      - dependency-name: "jvm"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "plugin.spring"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
