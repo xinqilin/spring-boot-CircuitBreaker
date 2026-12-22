@@ -12,7 +12,7 @@ All endpoints respond to `GET`. Both `/basic/*` and `/functional/*` expose the s
 | `failure` | CB + Bulkhead + Retry | Always throws `HttpServerErrorException` |
 | `successException` | CB + Bulkhead | Throws `HttpClientErrorException` (4xx — counted as success by CB) |
 | `ignore` | CB + Bulkhead | Throws `BusinessException` (counted as success by CB) |
-| `fallback` | CB with fallback | Calls `failure()` then recovers via fallback method |
+| `fallback` | basic: CB with fallback method; functional: plain `runCatching`, no Resilience4j | Throws `HttpServerErrorException`, then recovers |
 | `monoSuccess` | CB + Bulkhead + Retry + TimeLimiter | Reactive success (`Mono`) |
 | `monoFailure` | CB + Bulkhead + Retry | Reactive failure (`IOException`) |
 | `monoTimeout` | CB (fallback) + Bulkhead + TimeLimiter | Reactive timeout (10s > 2s limit) |
@@ -22,8 +22,8 @@ All endpoints respond to `GET`. Both `/basic/*` and `/functional/*` expose the s
 | `futureSuccess` | CB + Retry + TimeLimiter + ThreadPool Bulkhead | Async success |
 | `futureFailure` | CB + Retry + TimeLimiter + ThreadPool Bulkhead | Async failure |
 | `futureTimeout` | CB (fallback) + TimeLimiter + ThreadPool Bulkhead | Async timeout |
-| `rateLimited` | RateLimiter (basic 10/s, functional 6/500ms) + CB + Bulkhead | Rate-limited sync call |
-| `monoRateLimited` | RateLimiter (basic 10/s, functional 6/500ms) + CB + Bulkhead | Rate-limited reactive call |
+| `rateLimited` | RateLimiter (basic 10/s, functional 6/500ms) + CB; functional also adds Bulkhead | Rate-limited sync call |
+| `monoRateLimited` | RateLimiter (basic 10/s, functional 6/500ms) + CB; functional also adds Bulkhead | Rate-limited reactive call |
 
 ---
 

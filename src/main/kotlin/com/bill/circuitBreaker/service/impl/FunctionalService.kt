@@ -2,7 +2,6 @@ package com.bill.circuitBreaker.service.impl
 
 import com.bill.circuitBreaker.exception.BusinessException
 import com.bill.circuitBreaker.service.Service
-import io.vavr.control.Try
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
 import org.springframework.web.client.HttpClientErrorException
@@ -19,10 +18,6 @@ import java.util.concurrent.CompletableFuture
  */
 @Component(value = "functionalService")
 class FunctionalService : Service {
-
-    companion object {
-        private const val FUNCTIONAL = "functional"
-    }
 
     override fun failure(): String {
         throw HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR, "This is a remote exception")
@@ -77,16 +72,12 @@ class FunctionalService : Service {
     }
 
     override fun futureTimeout(): CompletableFuture<String> {
-        Try.run { Thread.sleep(5000) }
+        Thread.sleep(5000)
         return CompletableFuture.completedFuture("Hello World from backend functional")
     }
 
     override fun failureWithFallback(): String {
-        return Try.ofSupplier(this::failure).recover { ex: Throwable ->
-            this.fallback(
-                ex
-            )
-        }.get()
+        return runCatching { failure() }.getOrElse { ex -> fallback(ex) }
     }
 
     private fun fallback(ex: Throwable): String {

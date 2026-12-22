@@ -244,10 +244,28 @@ curl http://localhost:8080/actuator/health | jq '.components.circuitBreakers.det
 
 **關鍵差異**：`WebClient` 在遇到 HTTP 錯誤狀態碼時拋出 `WebClientResponseException`（不是 `HttpServerErrorException`），因此必須用 `.onStatus()` 把 5xx 對映成有被記錄的例外。`RestClient` 預設會拋出 `HttpServerErrorException`，不需要額外 mapping。
 
+**連線失敗與逾時要另外列入**：`RestClient` 拋出 `ResourceAccessException`，`WebClient` 拋出 `WebClientRequestException`，兩者都不是 `IOException` 的子類別。`recordExceptions` 若只有常見的三種型別，下游連不上時會被計為**成功**，熔斷器永遠不會開路。也要設定 read timeout：`@TimeLimiter` 對同步的 `RestClient` 呼叫沒有作用。
+
+```yaml
+spring.http.clients:
+  connect-timeout: 1s
+  read-timeout: 3s
+
+resilience4j.circuitbreaker:
+  instances:
+    downstream:
+      baseConfig: default
+      recordExceptions:                  # 會取代 default 的清單
+        - org.springframework.web.client.HttpServerErrorException
+        - org.springframework.web.client.ResourceAccessException                       # RestClient
+        - org.springframework.web.reactive.function.client.WebClientRequestException   # WebClient
+        - java.util.concurrent.TimeoutException
+        - java.io.IOException
+```
+
 **WebClient — 注解風格（Kotlin）**
 
 ```kotlin
-// application.yaml: resilience4j.circuitbreaker.instances.downstream.baseConfig: default
 @Component
 class DownstreamService(private val webClient: WebClient, ...) {
 
@@ -275,7 +293,7 @@ fun fetchDataFunctional(): Mono<String> = webClient.get()
     .retrieve()
     .onStatus(HttpStatusCode::is5xxServerError) { Mono.error(IOException("5xx")) }
     .bodyToMono(String::class.java)
-    .transform(CircuitBreakerOperator.of(circuitBreaker))  // CB 包住 retry
+    .transform(CircuitBreakerOperator.of(circuitBreaker))  // retry（最外層）包住 CB
     .transform(RetryOperator.of(retry))
     .onErrorReturn(CallNotPermittedException::class.java, "熔斷器開路 — 使用備用值")
 ```
@@ -306,13 +324,13 @@ private DownstreamResponse fallback(Throwable ex) {
 
 **共用 Bean（建議作法）**
 
-`WebClient` 和 `RestClient` 都是執行緒安全的，應定義為 `@Bean` 單例，統一管理 timeout 與 base URL：
+`WebClient` 和 `RestClient` 都是執行緒安全的，應定義為 `@Bean` 單例，統一管理 timeout 與 base URL。請注入 Boot 的 builder（來自 `spring-boot-starter-webclient` / `spring-boot-starter-restclient`）：靜態的 `WebClient.builder()` / `RestClient.builder()` 不會套用 `spring.http.clients.*`，也不會記錄 metrics：
 
 ```kotlin
 @Configuration
 class HttpClientsConfig {
-    @Bean fun webClient(): WebClient = WebClient.builder().baseUrl(baseUrl).build()
-    @Bean fun restClient(): RestClient = RestClient.builder().baseUrl(baseUrl).build()
+    @Bean fun webClient(builder: WebClient.Builder): WebClient = builder.baseUrl(baseUrl).build()
+    @Bean fun restClient(builder: RestClient.Builder): RestClient = builder.baseUrl(baseUrl).build()
 }
 ```
 

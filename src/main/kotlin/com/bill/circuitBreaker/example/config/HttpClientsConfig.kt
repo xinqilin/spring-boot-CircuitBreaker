@@ -1,24 +1,27 @@
 package com.bill.circuitBreaker.example.config
 
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.web.client.RestClient
 import org.springframework.web.reactive.function.client.WebClient
 
 @Configuration
-class HttpClientsConfig {
+class HttpClientsConfig(
+    // Defaults to this project's own /basic/* endpoints as demo downstream.
+    @param:Value("\${example.downstream.base-url}")
+    private val baseUrl: String
+) {
 
-    // Self-referencing base URL — calls this project's own /basic/* endpoints as demo downstream.
-    // In production: replace with actual downstream service URL from @ConfigurationProperties.
-    private val baseUrl = "http://localhost:8080"
-
+    // Use Boot's pre-configured builders, not WebClient.builder() / RestClient.builder():
+    // only these apply the spring.http.clients.* timeouts and record HTTP client metrics.
     @Bean
-    fun webClient(): WebClient = WebClient.builder()
+    fun webClient(builder: WebClient.Builder): WebClient = builder
         .baseUrl(baseUrl)
         .build()
 
     @Bean
-    fun restClient(): RestClient = RestClient.builder()
+    fun restClient(builder: RestClient.Builder): RestClient = builder
         .baseUrl(baseUrl)
         .build()
 }

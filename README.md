@@ -4,7 +4,7 @@
 
 English | [繁體中文](README.zh-TW.md)
 
-All five Resilience4j fault-tolerance patterns — Circuit Breaker, Retry, Bulkhead, Time Limiter, Rate Limiter — implemented **twice** on Spring Boot 4.1, once with annotations and once with the functional API, and verified by **one test suite that runs the same scenarios against both**.
+All five Resilience4j fault-tolerance patterns — Circuit Breaker, Retry, Bulkhead, Time Limiter, Rate Limiter — implemented **twice** on Spring Boot 4.2, once with annotations and once with the functional API, and verified by **one test suite that runs the same scenarios against both**.
 
 | Style | Endpoints | How |
 |---|---|---|
@@ -81,7 +81,7 @@ curl localhost:8080/functional/monoTimeout
 
 ## Tech Stack
 
-Java 21 · Kotlin 2.3.21 · Spring Boot 4.1.1 · Resilience4j 2.4.0 · Project Reactor · Micrometer + Prometheus · Gradle 9.8.1
+Java 21 · Kotlin 2.4.21 · Spring Boot 4.2.1 · Resilience4j 2.4.0 · Project Reactor · Micrometer + Prometheus · Gradle 9.9.4
 
 ## License
 

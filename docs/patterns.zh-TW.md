@@ -340,14 +340,12 @@ publisher
     .onErrorResume(BulkheadFullException::class.java) { ex -> Mono.just("Bulkhead full: $ex") }
 ```
 
-### D. Vavr `Try`（FunctionalService）
+### D. Kotlin `runCatching`（FunctionalService）
 
-與 Resilience4j 無關的純函數式降級，用於 `failureWithFallback()`。
+與 Resilience4j 無關的純 Kotlin 降級，用於 `failureWithFallback()`。
 
 ```kotlin
-Try.ofSupplier(::failure)
-    .recover { ex: Throwable -> fallback(ex) }
-    .get()
+runCatching { failure() }.getOrElse { ex -> fallback(ex) }
 ```
 
 ---

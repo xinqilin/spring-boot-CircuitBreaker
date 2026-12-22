@@ -3,10 +3,20 @@ spring:
     active: local
   application:
     name: CircuitBreaker
+  http:
+    clients:
+      connect-timeout: 1s
+      # The only time limit on RestClient calls: @TimeLimiter does not work on synchronous methods
+      read-timeout: 3s
 #  jackson.serialization.indent_output: true
+
+example.downstream.base-url: http://localhost:8080
 
 management.endpoints.web.exposure.include: '*'
 management.endpoint.health.show-details: always
+
+# Needed for the info.* block below to show up in /actuator/info
+management.info.env.enabled: true
 
 management.health.diskspace.enabled: false
 management.health.circuitbreakers.enabled: true
@@ -37,12 +47,6 @@ resilience4j.circuitbreaker:
         - org.springframework.web.client.HttpServerErrorException
         - java.util.concurrent.TimeoutException
         - java.io.IOException
-    shared:
-      slidingWindowSize: 100
-      permittedNumberOfCallsInHalfOpenState: 30
-      waitDurationInOpenState: 1s
-      failureRateThreshold: 50
-      eventConsumerBufferSize: 10
   instances:
     basic:
       baseConfig: default
@@ -55,10 +59,19 @@ resilience4j.circuitbreaker:
       failureRateThreshold: 50
       eventConsumerBufferSize: 10
       recordFailurePredicate: com.bill.circuitBreaker.exception.RecordFailurePredicate
+    # recordExceptions replaces the default list. Connection failures and read timeouts are not IOException
+    # subclasses in either client: without these entries an unreachable downstream counts as success.
     webClient:
       baseConfig: default
+      recordExceptions:
+        - org.springframework.web.reactive.function.client.WebClientRequestException
+        - java.util.concurrent.TimeoutException
+        - java.io.IOException
     restClient:
       baseConfig: default
+      recordExceptions:
+        - org.springframework.web.client.HttpServerErrorException
+        - org.springframework.web.client.ResourceAccessException
     coroutine:
       baseConfig: default
     test:
@@ -91,8 +104,10 @@ resilience4j.retry:
       baseConfig: default
     webClient:
       baseConfig: default
-    restClient:
-      baseConfig: default
+      retryExceptions:
+        - org.springframework.web.reactive.function.client.WebClientRequestException
+        - java.util.concurrent.TimeoutException
+        - java.io.IOException
     coroutine:
       baseConfig: default
 
@@ -106,12 +121,6 @@ resilience4j.bulkhead:
     functional:
       maxWaitDuration: 10ms
       maxConcurrentCalls: 20
-    webClient:
-      baseConfig: default
-    restClient:
-      baseConfig: default
-    coroutine:
-      baseConfig: default
     springCore:
       maxConcurrentCalls: 2
       maxWaitDuration: 0
@@ -157,8 +166,4 @@ resilience4j.timelimiter:
     functional:
       baseConfig: default
     webClient:
-      baseConfig: default
-    restClient:
-      baseConfig: default
-    coroutine:
       baseConfig: default

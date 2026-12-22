@@ -16,6 +16,7 @@ import io.github.resilience4j.reactor.retry.RetryOperator
 import io.github.resilience4j.reactor.timelimiter.TimeLimiterOperator
 import io.github.resilience4j.retry.RetryRegistry
 import io.github.resilience4j.timelimiter.TimeLimiterRegistry
+import jakarta.annotation.PreDestroy
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -55,6 +56,11 @@ class FunctionalStyleController(
     private val rateLimiter = rateLimiterRegistry.rateLimiter(FUNCTIONAL)
     private val timeLimiter = timeLimiterRegistry.timeLimiter(FUNCTIONAL)
     private val scheduledExecutorService: ScheduledExecutorService = Executors.newScheduledThreadPool(3)
+
+    @PreDestroy
+    fun shutdownScheduler() {
+        scheduledExecutorService.shutdown()
+    }
 
     @GetMapping("failure")
     fun failure(): String {

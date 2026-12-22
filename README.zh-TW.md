@@ -4,7 +4,7 @@
 
 [English](README.md) | 繁體中文
 
-在 Spring Boot 4.1 上把 Resilience4j 五大容錯模式（Circuit Breaker、Retry、Bulkhead、Time Limiter、Rate Limiter）**實作兩次**：一次用注解、一次用函式式 API，並以**同一組測試對兩邊跑相同情境**來驗證行為一致。
+在 Spring Boot 4.2 上把 Resilience4j 五大容錯模式（Circuit Breaker、Retry、Bulkhead、Time Limiter、Rate Limiter）**實作兩次**：一次用注解、一次用函式式 API，並以**同一組測試對兩邊跑相同情境**來驗證行為一致。
 
 | 風格 | 端點 | 實作方式 |
 |---|---|---|
@@ -81,7 +81,7 @@ curl localhost:8080/functional/monoTimeout
 
 ## 技術棧
 
-Java 21 · Kotlin 2.3.21 · Spring Boot 4.1.1 · Resilience4j 2.4.0 · Project Reactor · Micrometer + Prometheus · Gradle 9.8.1
+Java 21 · Kotlin 2.4.21 · Spring Boot 4.2.1 · Resilience4j 2.4.0 · Project Reactor · Micrometer + Prometheus · Gradle 9.9.4
 
 ## 授權
 

@@ -12,7 +12,7 @@
 | `failure` | CB + Bulkhead + Retry | 永遠拋出 `HttpServerErrorException` |
 | `successException` | CB + Bulkhead | 拋出 `HttpClientErrorException`（4xx，CB 計為成功） |
 | `ignore` | CB + Bulkhead | 拋出 `BusinessException`（CB 計為成功） |
-| `fallback` | CB with fallback | 呼叫 `failure()` 後透過 fallback method 恢復 |
+| `fallback` | basic：CB 加 fallback method；functional：單純的 `runCatching`，不經過 Resilience4j | 拋出 `HttpServerErrorException` 後恢復 |
 | `monoSuccess` | CB + Bulkhead + Retry + TimeLimiter | 響應式成功（`Mono`） |
 | `monoFailure` | CB + Bulkhead + Retry | 響應式失敗（`IOException`） |
 | `monoTimeout` | CB（fallback）+ Bulkhead + TimeLimiter | 響應式 timeout（10s > 2s 上限） |
@@ -22,8 +22,8 @@
 | `futureSuccess` | CB + Retry + TimeLimiter + ThreadPool Bulkhead | 非同步成功 |
 | `futureFailure` | CB + Retry + TimeLimiter + ThreadPool Bulkhead | 非同步失敗 |
 | `futureTimeout` | CB（fallback）+ TimeLimiter + ThreadPool Bulkhead | 非同步 timeout |
-| `rateLimited` | RateLimiter（basic 10/s、functional 6/500ms）+ CB + Bulkhead | 受速率限制的同步呼叫 |
-| `monoRateLimited` | RateLimiter（basic 10/s、functional 6/500ms）+ CB + Bulkhead | 受速率限制的響應式呼叫 |
+| `rateLimited` | RateLimiter（basic 10/s、functional 6/500ms）+ CB；functional 另加 Bulkhead | 受速率限制的同步呼叫 |
+| `monoRateLimited` | RateLimiter（basic 10/s、functional 6/500ms）+ CB；functional 另加 Bulkhead | 受速率限制的響應式呼叫 |
 
 ---
 

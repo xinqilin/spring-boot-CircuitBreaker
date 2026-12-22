@@ -227,7 +227,12 @@ class MyService {
 `@TimeLimiter` has no effect on methods returning `String`, `void`, etc. It requires `CompletableFuture<T>`, `Mono<T>`, or `Flux<T>`.
 
 **Instance name typo = silent default config:**
-If the `name` in the annotation doesn't match any YAML `instances` entry, Resilience4j silently uses the `default` config without any warning. Always verify with `/actuator/health`.
+If the `name` in the annotation doesn't match any YAML `instances` entry, Resilience4j silently uses the `default` config without any warning. Always verify with `/actuator/health`:
+
+```bash
+curl http://localhost:8080/actuator/health | jq '.components.circuitBreakers.details | keys'
+# Expect the instance names you configured, e.g. ["myService"]
+```
 
 ## 8. WebClient / RestClient Integration
 
@@ -235,10 +240,28 @@ The most common real-world pattern: wrap an HTTP downstream call with a circuit 
 
 **Key difference**: `WebClient` throws `WebClientResponseException` for error status codes (not `HttpServerErrorException`), so you must map 5xx to a recorded exception with `.onStatus()`. `RestClient` throws `HttpServerErrorException` by default — no mapping needed.
 
+**Connection failures and timeouts need their own entries**: `RestClient` throws `ResourceAccessException` and `WebClient` throws `WebClientRequestException`. Neither extends `IOException`, so with only the usual three types in `recordExceptions` an unreachable downstream is counted as **success** and the circuit never opens. Set a read timeout too: `@TimeLimiter` does not work on synchronous `RestClient` calls.
+
+```yaml
+spring.http.clients:
+  connect-timeout: 1s
+  read-timeout: 3s
+
+resilience4j.circuitbreaker:
+  instances:
+    downstream:
+      baseConfig: default
+      recordExceptions:                  # replaces the default list
+        - org.springframework.web.client.HttpServerErrorException
+        - org.springframework.web.client.ResourceAccessException                       # RestClient
+        - org.springframework.web.reactive.function.client.WebClientRequestException   # WebClient
+        - java.util.concurrent.TimeoutException
+        - java.io.IOException
+```
+
 **WebClient — annotation style (Kotlin)**
 
 ```kotlin
-// application.yaml: resilience4j.circuitbreaker.instances.downstream.baseConfig: default
 @Component
 class DownstreamService(private val webClient: WebClient, ...) {
 
@@ -266,7 +289,7 @@ fun fetchDataFunctional(): Mono<String> = webClient.get()
     .retrieve()
     .onStatus(HttpStatusCode::is5xxServerError) { Mono.error(IOException("5xx")) }
     .bodyToMono(String::class.java)
-    .transform(CircuitBreakerOperator.of(circuitBreaker))  // CB wraps retry
+    .transform(CircuitBreakerOperator.of(circuitBreaker))  // retry (outermost) wraps CB
     .transform(RetryOperator.of(retry))
     .onErrorReturn(CallNotPermittedException::class.java, "circuit open — fallback")
 ```
@@ -297,13 +320,13 @@ private DownstreamResponse fallback(Throwable ex) {
 
 **Shared bean (recommended)**
 
-Define `WebClient` and `RestClient` as `@Bean` singletons — they are thread-safe and pool connections:
+Define `WebClient` and `RestClient` as `@Bean` singletons — they are thread-safe and pool connections. Inject Boot's builders (from `spring-boot-starter-webclient` / `spring-boot-starter-restclient`): the static `WebClient.builder()` / `RestClient.builder()` ignore `spring.http.clients.*` and record no metrics:
 
 ```kotlin
 @Configuration
 class HttpClientsConfig {
-    @Bean fun webClient(): WebClient = WebClient.builder().baseUrl(baseUrl).build()
-    @Bean fun restClient(): RestClient = RestClient.builder().baseUrl(baseUrl).build()
+    @Bean fun webClient(builder: WebClient.Builder): WebClient = builder.baseUrl(baseUrl).build()
+    @Bean fun restClient(builder: RestClient.Builder): RestClient = builder.baseUrl(baseUrl).build()
 }
 ```
 

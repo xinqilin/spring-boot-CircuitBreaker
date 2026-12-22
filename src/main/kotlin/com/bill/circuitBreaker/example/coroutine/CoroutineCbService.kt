@@ -25,6 +25,9 @@ class CoroutineCbService(
         throw IOException("Simulated coroutine downstream failure")
     }
 
+    // Skips the failure accumulation a real outage needs; HALF_OPEN follows after waitDurationInOpenState (5s).
+    fun forceOpen() = circuitBreaker.transitionToOpenState()
+
     // Combining CB + Retry: retry wraps the circuit breaker call.
     // On each retry attempt the CB is checked again — if it opens mid-retry the attempt is rejected.
     suspend fun failureWithRetry(): String = retry.executeSuspendFunction {

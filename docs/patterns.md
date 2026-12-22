@@ -340,14 +340,12 @@ publisher
     .onErrorResume(BulkheadFullException::class.java) { ex -> Mono.just("Bulkhead full: $ex") }
 ```
 
-### D. Vavr `Try` (FunctionalService)
+### D. Kotlin `runCatching` (FunctionalService)
 
-Pure functional fallback independent of Resilience4j — used in `failureWithFallback()`.
+Plain Kotlin fallback independent of Resilience4j — used in `failureWithFallback()`.
 
 ```kotlin
-Try.ofSupplier(::failure)
-    .recover { ex: Throwable -> fallback(ex) }
-    .get()
+runCatching { failure() }.getOrElse { ex -> fallback(ex) }
 ```
 
 ---
